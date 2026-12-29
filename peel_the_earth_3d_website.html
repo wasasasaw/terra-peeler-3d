@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Peel the Earth 3D – Offizielle Website &amp; 3D-Spiel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #f6f3ec;
+      color: #1c1917;
+      overflow-x: hidden;
+    }
+    .earth-hero {
+      background:
+        radial-gradient(circle at 18% 18%, rgba(163, 230, 53, 0.25), transparent 42%),
+        radial-gradient(circle at 85% 22%, rgba(251, 191, 36, 0.22), transparent 45%),
+        linear-gradient(155deg, #1b3320 0%, #2b472a 48%, #4d3522 100%);
+    }
+    .glass-nav {
+      background: rgba(250, 248, 243, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(120, 92, 58, 0.16);
+    }
+    .glass-dark {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.28);
+    }
+    .glass-light {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(214, 211, 209, 0.9);
+      box-shadow: 0 18px 45px rgba(28, 25, 23, 0.16);
+    }
+    .amber-btn {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border: 1px solid rgba(254, 243, 199, 0.55);
+      box-shadow: 0 8px 20px rgba(217, 119, 6, 0.35);
+    }
+    .amber-btn:hover { background: linear-gradient(180deg, #fbbf24 0%, #e07f0b 100%); }
+    .amber-btn:active { transform: translateY(1px); }
+    .nav-pill.active {
+      background: #274327;
+      color: #fef3c7;
+      box-shadow: 0 4px 12px rgba(39, 67, 39, 0.25);
+    }
+    .crosshair {
+      position: fixed; top: 50%; left: 50%; width: 18px; height: 18px;
+      transform: translate(-50%, -50%); pointer-events: none; z-index: 25;
+    }
+    .crosshair::before, .crosshair::after {
+      content: ''; position: absolute; background: rgba(255,255,255,0.92);
+      box-shadow: 0 0 4px rgba(0,0,0,0.7); border-radius: 99px;
+    }
+    .crosshair::before { top: 50%; left: 0; right: 0; height: 2px; transform: translateY(-50%); }
+    .crosshair::after { left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); }
+    .crosshair-dot {
+      position: fixed; top: 50%; left: 50%; width: 4px; height: 4px;
+      transform: translate(-50%, -50%); background: #fbbf24; border-radius: 999px;
+      pointer-events: none; z-index: 26;
+    }
+    .pulse-full { animation: pulseFull 1.2s infinite ease-in-out; }
+    @keyframes pulseFull {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
+    .shop-scroll::-webkit-scrollbar { width: 6px; }
+    .shop-scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.5); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Persistente Top-Navigation -->
+  <header class="glass-nav sticky top-0 z-40 w-full">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Marke -->
+      <button data-page="home" class="flex items-center gap-2.5 text-left group shrink-0">
+        <span class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-amber-700 flex items-center justify-center text-xl shadow-sm group-hover:scale-105 transition">🌍</span>
+        <div class="leading-tight">
+          <div class="text-sm sm:text-base font-black tracking-tight text-stone-900">Peel the Earth 3D</div>
+          <div class="text-[10px] font-bold uppercase tracking-widest text-amber-700 hidden sm:block">Fine-Grid Web Edition</div>
+        </div>
+      </button>
+
+      <!-- Seiten-Navigation -->
+      <nav class="flex items-center gap-1 sm:gap-1.5 bg-stone-200/70 p-1 rounded-2xl overflow-x-auto max-w-full">
+        <button data-page="home" class="nav-pill active px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-stone-700 hover:bg-white/70 transition whitespace-nowrap">Startseite</button>
+        <button data-page="play" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-stone-700 hover:bg-white/70 transition whitespace-nowrap">Spielseite</button>
+        <button data-page="saves" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-stone-700 hover:bg-white/70 transition whitespace-nowrap">Spielstände</button>
+        <button data-page="controls" class="nav-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-stone-700 hover:bg-white/70 transition whitespace-nowrap">Controls</button>
+      </nav>
+
+      <!-- Live-Fortschritts-Badge -->
+      <div class="hidden md:flex items-center gap-2.5 bg-stone-900 text-amber-50 rounded-2xl px-3.5 py-1.5 text-xs font-extrabold shrink-0">
+        <span id="badgeMoney" class="text-emerald-300">0,00 €</span>
+        <span class="text-stone-500">•</span>
+        <span id="badgePercent" class="text-amber-300">0,0% geschält</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================ -->
+  <!-- SEITE 1: STARTSEITE                                          -->
+  <!-- ============================================================ -->
+  <main id="page-home" class="flex-1">
+    <!-- Hero -->
+    <section class="earth-hero text-white relative overflow-hidden">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-amber-200">
+            <span>✨</span>
+            <span>4.096 feine 3D-Quadrate · 5 Schichten · Auto-Save</span>
+          </div>
+          <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-[1.05]">
+            Schäle die Erde <span class="text-amber-300">Schicht für Schicht</span> in 3D.
+          </h1>
+          <p class="text-base sm:text-lg text-stone-200 max-w-2xl leading-relaxed">
+            Steh direkt auf der Wiese, schäle feine 0,5m-Quadrate von Gras über Erde, Fels und Basalt bis hinab zum glühenden Magma, sieh deine Rolle live wachsen und verkaufe sie am hölzernen Kartentisch.
+          </p>
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button data-page="play" class="amber-btn px-7 py-3.5 rounded-2xl text-slate-950 font-black text-base transition flex items-center gap-2">
+              <span>▶</span>
+              <span>Jetzt spielen</span>
+            </button>
+            <button data-page="controls" class="px-5 py-3.5 rounded-2xl bg-white/12 hover:bg-white/20 border border-white/20 text-white font-bold text-sm transition">
+              Steuerung &amp; Tipps
+            </button>
+            <button data-page="saves" class="px-5 py-3.5 rounded-2xl bg-stone-950/35 hover:bg-stone-950/55 border border-white/15 text-amber-100 font-bold text-sm transition">
+              Spielstände verwalten
+            </button>
+          </div>
+        </div>
+
+        <!-- Kurz-Trailer / Interaktive Vorschau-Karte -->
+        <div class="lg:col-span-5">
+          <div class="rounded-3xl bg-stone-950/55 border border-white/15 p-4 sm:p-5 shadow-2xl backdrop-blur-md">
+            <div class="flex items-center justify-between text-xs text-stone-300 mb-3">
+              <span class="font-bold uppercase tracking-wider text-amber-300">Live-Vorschau · 64×64 Raster</span>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-bold">60 FPS WebGL</span>
+            </div>
+            <div class="relative rounded-2xl overflow-hidden aspect-[16/10] bg-gradient-to-b from-sky-400 via-emerald-500 to-amber-900 flex items-end p-4">
+              <!-- Stilisierte Schicht-Vorschau -->
+              <div class="w-full space-y-1.5">
+                <div class="h-3 rounded-full bg-lime-400/95 shadow"></div>
+                <div class="h-3 rounded-full bg-amber-800/95 w-[92%]"></div>
+                <div class="h-3 rounded-full bg-slate-400/95 w-[80%]"></div>
+                <div class="h-3 rounded-full bg-slate-700/95 w-[64%]"></div>
+                <div class="h-3 rounded-full bg-orange-500/95 w-[45%] animate-pulse"></div>
+              </div>
+              <div class="absolute top-3 right-3 rounded-xl bg-stone-950/75 text-white px-3 py-1.5 text-xs font-extrabold">
+                🧻 Rolle wächst live
+              </div>
+            </div>
+            <div class="mt-4 grid grid-cols-3 gap-2.5 text-center">
+              <div class="rounded-2xl bg-white/10 p-3">
+                <div id="homeStatCells" class="text-lg font-black text-amber-300">0</div>
+                <div class="text-[11px] text-stone-300">Quadrate geschält</div>
+              </div>
+              <div class="rounded-2xl bg-white/10 p-3">
+                <div id="homeStatMoney" class="text-lg font-black text-emerald-300">0,00 €</div>
+                <div class="text-[11px] text-stone-300">Guthaben</div>
+              </div>
+              <div class="rounded-2xl bg-white/10 p-3">
+                <div id="homeStatRobots" class="text-lg font-black text-sky-300">0</div>
+                <div class="text-[11px] text-stone-300">Roboter aktiv</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature-Karten -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-3xl bg-white p-5 border border-stone-200 shadow-sm">
+          <div class="text-2xl mb-2">🟩</div>
+          <h3 class="font-extrabold text-stone-900">4.096 feine Quadrate</h3>
+          <p class="text-sm text-stone-600 mt-1">64×64 InstancedMesh-Kacheln (0,5m × 0,5m) mit Pop-Animation und Partikeln.</p>
+        </div>
+        <div class="rounded-3xl bg-white p-5 border border-stone-200 shadow-sm">
+          <div class="text-2xl mb-2">🧻</div>
+          <h3 class="font-extrabold text-stone-900">Wachsende 3D-Rolle</h3>
+          <p class="text-sm text-stone-600 mt-1">Deine Rolle direkt am Werkzeug wird dicker, bis du sie am Kartentisch verkaufst.</p>
+        </div>
+        <div class="rounded-3xl bg-white p-5 border border-stone-200 shadow-sm">
+          <div class="text-2xl mb-2">🤖</div>
+          <h3 class="font-extrabold text-stone-900">Autonome Roboter</h3>
+          <p class="text-sm text-stone-600 mt-1">Schalte 3D-Schäl-Roboter auf Rädern frei, die selbstständig über die Welt fahren.</p>
+        </div>
+        <div class="rounded-3xl bg-white p-5 border border-stone-200 shadow-sm">
+          <div class="text-2xl mb-2">💾</div>
+          <h3 class="font-extrabold text-stone-900">JSON Export &amp; Auto-Save</h3>
+          <p class="text-sm text-stone-600 mt-1">Alle Fortschritte werden automatisch gespeichert und lassen sich sichern oder teilen.</p>
+        </div>
+      </div>
+
+      <!-- Schichten-Übersicht & Patchnotes -->
+      <div class="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 rounded-3xl bg-white p-6 border border-stone-200 shadow-sm">
+          <h2 class="text-xl font-black text-stone-900 mb-4">5 Tiefenschichten im Überblick</h2>
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-lime-50 border border-lime-200">
+              <div class="flex items-center gap-3"><span class="w-4 h-4 rounded bg-lime-500"></span><span class="font-bold">Schicht 1: Gras &amp; Wiese</span></div>
+              <span class="text-xs font-extrabold text-lime-800">0,35 € / Quadrat</span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-amber-50 border border-amber-200">
+              <div class="flex items-center gap-3"><span class="w-4 h-4 rounded bg-amber-700"></span><span class="font-bold">Schicht 2: Erde &amp; Lehm</span></div>
+              <span class="text-xs font-extrabold text-amber-800">0,65 € / Quadrat</span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-100 border border-slate-200">
+              <div class="flex items-center gap-3"><span class="w-4 h-4 rounded bg-slate-400"></span><span class="font-bold">Schicht 3: Fels &amp; Stein</span></div>
+              <span class="text-xs font-extrabold text-slate-700">1,15 € / Quadrat</span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-800 text-white">
+              <div class="flex items-center gap-3"><span class="w-4 h-4 rounded bg-slate-500"></span><span class="font-bold">Schicht 4: Basalt</span></div>
+              <span class="text-xs font-extrabold text-amber-300">1,85 € / Quadrat</span>
+            </div>
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-orange-950 text-orange-100">
+              <div class="flex items-center gap-3"><span class="w-4 h-4 rounded bg-orange-500"></span><span class="font-bold">Schicht 5: Glühendes Magma</span></div>
+              <span class="text-xs font-extrabold text-orange-300">3,20 € / Quadrat</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 rounded-3xl bg-white p-6 border border-stone-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-xl font-black text-stone-900 mb-4">Patchnotes v2.4</h2>
+            <ul class="space-y-3 text-sm text-stone-600">
+              <li class="flex gap-2.5"><span class="text-emerald-600 font-black">✓</span><span><b>Multi-Page-Website:</b> Startseite, Spielseite, Spielstände &amp; Controls nahtlos umschaltbar.</span></li>
+              <li class="flex gap-2.5"><span class="text-emerald-600 font-black">✓</span><span><b>Spielstand-Manager:</b> JSON-Export, Import, manueller Save-Snapshot &amp; sicherer Reset.</span></li>
+              <li class="flex gap-2.5"><span class="text-emerald-600 font-black">✓</span><span><b>Combo-Audio:</b> Steigende Tonhöhe bei schnellem Schälen über mehrere Quadrate.</span></li>
+              <li class="flex gap-2.5"><span class="text-emerald-600 font-black">✓</span><span><b>Kompass-HUD:</b> Zeigt jederzeit Distanz und Richtung zum Verkaufsstand.</span></li>
+            </ul>
+          </div>
+          <button data-page="play" class="amber-btn mt-6 w-full py-3 rounded-2xl text-slate-950 font-black text-sm transition">
+            Direkt in die 3D-Welt springen →
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================ -->
+  <!-- SEITE 2: SPIELSEITE (EINGEBETTETES 3D-SPIEL)                  -->
+  <!-- ============================================================ -->
+  <section id="page-play" class="hidden relative w-full h-[calc(100vh-64px)] overflow-hidden bg-sky-300">
+    <div id="sceneContainer" class="absolute inset-0 w-full h-full touch-none"></div>
+    <div id="crosshair" class="crosshair hidden"></div>
+    <div id="crosshairDot" class="crosshair-dot hidden"></div>
+
+    <!-- HUD oben im Spiel -->
+    <div class="pointer-events-none absolute top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2">
+      <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+        <div class="glass-dark rounded-2xl px-3.5 py-2 text-white flex items-center gap-2">
+          <span class="font-black text-emerald-300">€</span>
+          <div class="leading-tight">
+            <div class="text-[10px] uppercase text-slate-300 font-semibold">Geld</div>
+            <div id="hudMoney" class="text-sm font-extrabold">0,00 €</div>
+          </div>
+        </div>
+        <div class="glass-dark rounded-2xl px-3.5 py-2 text-white flex items-center gap-2">
+          <span>🟩</span>
+          <div class="leading-tight">
+            <div class="text-[10px] uppercase text-slate-300 font-semibold">Quadrate</div>
+            <div id="hudCells" class="text-sm font-extrabold">0</div>
+          </div>
+        </div>
+        <div class="glass-dark rounded-2xl px-3.5 py-2 text-white min-w-[130px]">
+          <div class="flex justify-between text-[10px] uppercase text-slate-300 font-semibold">
+            <span>Welt</span>
+            <span id="hudPercent" class="text-sky-300 font-bold">0,0%</span>
+          </div>
+          <div class="w-full h-2 mt-1 bg-slate-900/80 rounded-full overflow-hidden">
+            <div id="hudPercentBar" class="h-full bg-gradient-to-r from-lime-400 via-amber-400 to-orange-500 rounded-full" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto flex items-center gap-2">
+        <button id="muteBtn" class="glass-dark rounded-2xl p-2.5 text-white hover:bg-slate-800 transition" title="Ton an/aus">
+          <span id="muteIcon">🔊</span>
+        </button>
+        <button id="shopToggleBtn" class="amber-btn rounded-2xl px-4 py-2 text-xs sm:text-sm font-black text-slate-950 flex items-center gap-1.5">
+          <span>🛠️</span><span>Shop (B)</span>
+          <span id="shopBadge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-slate-950 text-amber-300">!</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Kontext-Hinweis am Kartentisch -->
+    <div id="contextPrompt" class="hidden pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 z-20 glass-dark rounded-2xl px-4 py-2 text-white text-xs sm:text-sm font-bold flex items-center gap-2">
+      <span class="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black">E</span>
+      <span>Am Kartentisch abgeben &amp; verkaufen</span>
+    </div>
+
+    <!-- Rollen-Bar & Kompass unten Mitte -->
+    <div class="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 w-[min(92vw,350px)]">
+      <div id="fullAlert" class="hidden px-3 py-1 rounded-full bg-red-600 text-white text-xs font-black shadow-lg pulse-full">
+        VOLL! Zum Kartentisch! (E)
+      </div>
+      <div class="pointer-events-auto glass-dark rounded-2xl px-3.5 py-2.5 w-full text-white flex items-center gap-3">
+        <span class="text-lg">🧻</span>
+        <div class="flex-1 min-w-0">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span class="text-slate-300 uppercase">Rolle</span>
+            <span id="rollText" class="text-amber-300">0 / 80</span>
+          </div>
+          <div class="w-full h-2.5 mt-1 bg-slate-900/80 rounded-full overflow-hidden">
+            <div id="rollBar" class="h-full bg-gradient-to-r from-emerald-400 to-amber-400 rounded-full" style="width:0%"></div>
+          </div>
+        </div>
+        <div class="flex flex-col items-center pl-2 border-l border-white/15">
+          <div id="compassArrow" class="text-amber-400 text-lg font-black leading-none">▲</div>
+          <span id="compassDist" class="text-[9px] font-bold text-slate-300">0m</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Touch-Steuerung -->
+    <div id="touchControls" class="hidden absolute bottom-20 left-3 right-3 z-20 flex items-end justify-between pointer-events-none">
+      <div class="pointer-events-auto grid grid-cols-3 gap-1.5 w-[132px]">
+        <div></div>
+        <button data-key="KeyW" class="touch-btn glass-dark w-10 h-10 rounded-xl text-white font-bold">▲</button>
+        <div></div>
+        <button data-key="KeyA" class="touch-btn glass-dark w-10 h-10 rounded-xl text-white font-bold">◀</button>
+        <button data-key="KeyS" class="touch-btn glass-dark w-10 h-10 rounded-xl text-white font-bold">▼</button>
+        <button data-key="KeyD" class="touch-btn glass-dark w-10 h-10 rounded-xl text-white font-bold">▶</button>
+      </div>
+      <div class="pointer-events-auto flex flex-col gap-2">
+        <button id="touchJumpBtn" class="glass-dark px-4 py-2.5 rounded-xl text-white text-xs font-extrabold">Springen</button>
+        <button id="touchDeliverBtn" class="glass-dark px-4 py-2 rounded-xl text-amber-300 text-xs font-extrabold">Abgeben</button>
+        <button id="touchPeelBtn" class="amber-btn px-4 py-3 rounded-xl text-slate-950 text-xs font-extrabold">Schälen</button>
+      </div>
+    </div>
+
+    <!-- Upgrade-Shop Modal -->
+    <div id="shopOverlay" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+      <div class="glass-light rounded-3xl w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden">
+        <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-amber-50">
+          <div>
+            <h2 class="text-lg font-black text-stone-900">Werkzeug- &amp; Upgrade-Shop</h2>
+            <p class="text-xs text-stone-600">Guthaben: <span id="shopMoneyText" class="font-extrabold text-emerald-700">0,00 €</span></p>
+          </div>
+          <button id="shopCloseBtn" class="w-9 h-9 rounded-xl bg-stone-200 hover:bg-stone-300 font-bold">✕</button>
+        </div>
+        <div id="shopList" class="shop-scroll flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div class="px-5 py-3 border-t border-stone-200 bg-stone-50 flex justify-between text-xs text-stone-600">
+          <span><kbd class="px-1.5 py-0.5 rounded bg-stone-200 font-bold">B</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-stone-200 font-bold">Tab</kbd> zum Schließen</span>
+          <span id="shopRobotsInfo" class="font-bold text-amber-700">Roboter: 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Play-Start-Overlay -->
+    <div id="playStartOverlay" class="absolute inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/45 backdrop-blur-sm">
+      <div class="glass-light rounded-3xl max-w-md w-full p-6 text-center">
+        <div class="text-4xl mb-2">🌍</div>
+        <h2 class="text-2xl font-black text-stone-900">Bereit zum Schälen?</h2>
+        <p class="text-sm text-stone-600 mt-2">
+          Klicke auf <b>In 3D starten</b>, laufe mit <b>WASD</b> über die 4.096 Quadrate und halte die <b>linke Maustaste</b> gedrückt.
+        </p>
+        <button id="enter3dBtn" class="amber-btn mt-5 w-full py-3.5 rounded-2xl text-slate-950 font-black text-base transition">
+          In 3D starten
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SEITE 3: SPIELSTÄNDE                                         -->
+  <!-- ============================================================ -->
+  <section id="page-saves" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-3xl font-black text-stone-900">Spielstände &amp; Backup</h1>
+        <p class="text-sm text-stone-600 mt-1">Automatisches Speichern im Browser (LocalStorage) plus JSON-Export &amp; Import.</p>
+      </div>
+      <span id="saveStatusPill" class="px-3.5 py-1.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+        Auto-Save aktiv
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="rounded-3xl bg-white p-5 border border-stone-200 shadow-sm">
+        <div class="text-xs font-bold uppercase text-stone-400">Letzter Speicherstand</div>
+        <div id="saveTimeText" class="text-lg font-black text-stone-900 mt-1">Noch nicht gespeichert</div>
+        <div id="saveSummaryText" class="text-xs text-stone-600 mt-2">0,00 € · 0 Quadrate · 0 Roboter</div>
+      </div>
+      <div class="rounded-3xl bg-white p-5 border border-stone-200 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="text-xs font-bold uppercase text-stone-400">Manuelles Sichern</div>
+          <p class="text-xs text-stone-600 mt-1">Erzwingt sofortiges Schreiben in den LocalStorage.</p>
+        </div>
+        <button id="manualSaveBtn" class="mt-4 w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm transition">
+          Jetzt speichern
+        </button>
+      </div>
+      <div class="rounded-3xl bg-white p-5 border border-stone-200 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="text-xs font-bold uppercase text-stone-400">Neues Spiel</div>
+          <p class="text-xs text-stone-600 mt-1">Setzt Welt, Geld, Werkzeuge und Roboter zurück.</p>
+        </div>
+        <button id="openResetModalBtn" class="mt-4 w-full py-2.5 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold text-sm transition">
+          Spielstand zurücksetzen
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="rounded-3xl bg-white p-6 border border-stone-200 shadow-sm space-y-3">
+        <h2 class="text-lg font-black text-stone-900">JSON-Export</h2>
+        <p class="text-xs text-stone-600">Kopiere deinen Spielstand oder lade ihn als <code>.json</code>-Datei herunter.</p>
+        <textarea id="exportBox" readonly rows="7" class="w-full rounded-2xl bg-stone-100 border border-stone-200 p-3 text-xs font-mono text-stone-700"></textarea>
+        <div class="flex flex-wrap gap-2">
+          <button id="copyExportBtn" class="px-4 py-2 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition">Kopieren</button>
+          <button id="downloadExportBtn" class="amber-btn px-4 py-2 rounded-xl text-slate-950 text-xs font-black transition">JSON herunterladen</button>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-white p-6 border border-stone-200 shadow-sm space-y-3">
+        <h2 class="text-lg font-black text-stone-900">JSON-Import</h2>
+        <p class="text-xs text-stone-600">Füge einen gespeicherten JSON-Spielstand ein oder wähle eine Datei aus.</p>
+        <textarea id="importBox" rows="7" placeholder='{"version":1,"money":...}' class="w-full rounded-2xl bg-stone-50 border border-stone-300 p-3 text-xs font-mono text-stone-800"></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="applyImportBtn" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">Spielstand laden</button>
+          <label class="px-4 py-2 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 text-xs font-bold cursor-pointer transition">
+            Datei wählen
+            <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ -->
+  <!-- SEITE 4: CONTROLS-SEITE                                      -->
+  <!-- ============================================================ -->
+  <section id="page-controls" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 space-y-8">
+    <div>
+      <h1 class="text-3xl font-black text-stone-900">Steuerung, Tipps &amp; FAQ</h1>
+      <p class="text-sm text-stone-600 mt-1">Alles, was du für den optimalen Abbau aller 5 Schichten wissen musst.</p>
+    </div>
+
+    <div class="rounded-3xl bg-white border border-stone-200 shadow-sm overflow-hidden">
+      <table class="w-full text-left border-collapse text-sm">
+        <thead class="bg-stone-100 text-stone-700 text-xs uppercase">
+          <tr>
+            <th class="py-3.5 px-5 font-extrabold">Eingabe</th>
+            <th class="py-3.5 px-5 font-extrabold">Aktion</th>
+            <th class="py-3.5 px-5 font-extrabold hidden sm:table-cell">Hinweis</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-stone-100">
+          <tr><td class="py-3 px-5 font-mono font-bold text-amber-800">W A S D / Pfeile</td><td class="py-3 px-5 font-semibold">Laufen</td><td class="py-3 px-5 text-stone-500 hidden sm:table-cell">Bewegt dich frei innerhalb des Holzzauns.</td></tr>
+          <tr><td class="py-3 px-5 font-mono font-bold text-amber-800">Maus / Rechtsklick</td><td class="py-3 px-5 font-semibold">Umschauen</td><td class="py-3 px-5 text-stone-500 hidden sm:table-cell">Pointer-Lock aktiv; Fallback per Rechtsklick-Ziehen.</td></tr>
+          <tr><td class="py-3 px-5 font-mono font-bold text-amber-800">Linksklick halten</td><td class="py-3 px-5 font-semibold">Quadrate schälen</td><td class="py-3 px-5 text-stone-500 hidden sm:table-cell">Abhängig von Werkzeugbreite &amp; Schältempo.</td></tr>
+          <tr><td class="py-3 px-5 font-mono font-bold text-amber-800">Leertaste</td><td class="py-3 px-5 font-semibold">Springen</td><td class="py-3 px-5 text-stone-500 hidden sm:table-cell">Hilft beim Überblick über tiefe Gruben.</td></tr>
+          <tr><td class="py-3 px-5 font-mono font-bold text-amber-800">E</td><td class="py-3 px-5 font-semibold">Rolle abgeben</td><td class="py-3 px-5 text-stone-500 hidden sm:table-cell">In der Nähe des hölzernen Kartentisches.</td></tr>
+          <tr><td class="py-3 px-5 font-mono font-bold text-amber-800">B / Tab</td><td class="py-3 px-5 font-semibold">Shop öffnen</td><td class="py-3 px-5 text-stone-500 hidden sm:table-cell">Werkzeuge, Kapazität, Tempo, Multiplikator &amp; Roboter.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="rounded-3xl bg-white p-6 border border-stone-200 shadow-sm space-y-2.5">
+        <h2 class="text-lg font-black text-stone-900">Profi-Tipps</h2>
+        <p class="text-sm text-stone-600">• <b>Rollen-Kapazität zuerst:</b> Wenn deine Rolle ständig voll ist, verlierst du Schälzeit auf dem Rückweg.</p>
+        <p class="text-sm text-stone-600">• <b>Tiefe lohnt sich:</b> Magma-Quadrate bringen fast das 10-fache von Gras.</p>
+        <p class="text-sm text-stone-600">• <b>Roboter-Synergie:</b> Mehrere Roboter decken große Flächen ab, während du gezielt tiefe Löcher gräbst.</p>
+      </div>
+      <div class="rounded-3xl bg-white p-6 border border-stone-200 shadow-sm space-y-2.5">
+        <h2 class="text-lg font-black text-stone-900">FAQ</h2>
+        <p class="text-sm text-stone-600"><b>Geht mein Fortschritt beim Seitenwechsel verloren?</b> Nein, beim Verlassen der Spielseite wird automatisch gespeichert.</p>
+        <p class="text-sm text-stone-600"><b>Funktioniert es auf dem Smartphone?</b> Ja, über die eingeblendeten Touch-Buttons.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Reset-Bestätigung (kein confirm()) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+    <div class="glass-light rounded-3xl max-w-sm w-full p-6 text-center">
+      <h3 class="text-lg font-black text-stone-900">Spielstand wirklich löschen?</h3>
+      <p class="text-sm text-stone-600 mt-2">Alle geschälten Quadrate, dein Geld und deine Roboter werden zurückgesetzt.</p>
+      <div class="mt-5 flex gap-2">
+        <button id="cancelResetBtn" class="flex-1 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 font-bold text-sm">Abbrechen</button>
+        <button id="confirmResetBtn" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm">Löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-stone-900 text-amber-200 text-xs sm:text-sm font-bold shadow-xl opacity-0 transition-opacity duration-300"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. KONFIGURATION & SPIELZUSTAND
+      // ============================================================
+      const SAVE_KEY = 'peel_the_earth_website_v1';
+      const GRID_SIZE = 64;
+      const TOTAL_TILES = GRID_SIZE * GRID_SIZE;
+      const TILE_SIZE = 0.5;
+      const WORLD_SPAN = GRID_SIZE * TILE_SIZE;
+      const HALF_SPAN = WORLD_SPAN / 2;
+      const LAYER_STEP = 0.16;
+      const MAX_DEPTH = 5;
+      const MAX_TOTAL_PEELS = TOTAL_TILES * MAX_DEPTH;
+      const PLAYER_HEIGHT = 1.65;
+
+      const LAYER_INFO = [
+        { name: 'Gras', value: 0.35, particle: 0x5db647 },
+        { name: 'Erde', value: 0.65, particle: 0x8d5b34 },
+        { name: 'Fels', value: 1.15, particle: 0x88929e },
+        { name: 'Basalt', value: 1.85, particle: 0x3b424c },
+        { name: 'Magma', value: 3.20, particle: 0xff6200 }
+      ];
+
+      const TOOLS = [
+        { id: 'butter_knife', name: 'Buttermesser', icon: '🔪', price: 0, width: 1, rate: 0.085, color: 0xe2e8f0, scale: [0.10, 0.02, 0.55], desc: 'Präziser 1×1-Streifen.' },
+        { id: 'trowel', name: 'Garten-Spachtel', icon: '🪏', price: 18, width: 2, rate: 0.075, color: 0x94a3b8, scale: [0.22, 0.03, 0.58], desc: 'Schält 2×2 Quadrate.' },
+        { id: 'pusher', name: 'Rasen-Schieber', icon: '🧹', price: 75, width: 3, rate: 0.068, color: 0xf59e0b, scale: [0.38, 0.08, 0.36], desc: 'Sauberer 3×3-Streifen.' },
+        { id: 'pro', name: 'Profi-Schäler', icon: '🚜', price: 240, width: 5, rate: 0.062, color: 0x10b981, scale: [0.54, 0.14, 0.45], desc: 'Riesiger 5×5-Streifen.' },
+        { id: 'turbo', name: 'Turbo-Schäler', icon: '🌀', price: 850, width: 7, rate: 0.055, color: 0x38bdf8, scale: [0.68, 0.22, 0.52], desc: 'Brutaler 7×7-Schälmodus!' }
+      ];
+
+      const state = {
+        page: 'home',
+        money: 0,
+        ownedTools: ['butter_knife'],
+        selectedTool: 'butter_knife',
+        capacityLevel: 0,
+        speedLevel: 0,
+        valueLevel: 0,
+        robotCount: 0,
+        carryAmount: 0,
+        carryValue: 0,
+        peeledTotal: 0,
+        soldTotal: 0,
+        combo: 0,
+        comboTimer: 0,
+        lastSavedAt: null,
+        shopOpen: false,
+        playActive: false
+      };
+
+      const tileDepth = new Uint8Array(TOTAL_TILES);
+      const tileBiome = new Uint8Array(TOTAL_TILES);
+      const tilePop = new Float32Array(TOTAL_TILES);
+
+      const getCurrentTool = () => TOOLS.find(t => t.id === state.selectedTool) || TOOLS[0];
+      const getMaxCapacity = () => 80 + state.capacityLevel * 60;
+      const getWalkSpeed = () => 6.4 + state.speedLevel * 1.1;
+      const getValueMult = () => 1 + state.valueLevel * 0.35;
+      const getCapPrice = () => Math.round(30 * Math.pow(1.65, state.capacityLevel));
+      const getSpeedPrice = () => Math.round(35 * Math.pow(1.65, state.speedLevel));
+      const getValPrice = () => Math.round(50 * Math.pow(1.75, state.valueLevel));
+      const getRobotPrice = () => Math.round(120 * Math.pow(1.6, state.robotCount));
+      const formatMoney = v => v.toFixed(2).replace('.', ',') + ' €';
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('opacity-0'), 2200);
+      }
+
+      // ============================================================
+      // 2. WEB AUDIO API
+      // ============================================================
+      class SoundFX {
+        constructor() { this.ctx = null; this.muted = false; this.lastPeel = 0; }
+        ensure() {
+          if (this.muted) return false;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return false;
+            this.ctx = new AC();
+          }
+          if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          return true;
+        }
+        playPeel(depth, combo) {
+          const now = performance.now();
+          if (now - this.lastPeel < 42 || !this.ensure()) return;
+          this.lastPeel = now;
+          const t = this.ctx.currentTime;
+          const len = Math.floor(this.ctx.sampleRate * 0.045);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(620 + depth * 180 + Math.min(800, combo * 18), t);
+          filter.Q.value = 1.9;
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.09, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+          src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+          src.start(t);
+        }
+        playDeliver() {
+          if (!this.ensure()) return;
+          const t = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, t + i * 0.045);
+            g.gain.setValueAtTime(0.001, t + i * 0.045);
+            g.gain.linearRampToValueAtTime(0.11, t + i * 0.045 + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.045 + 0.25);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(t + i * 0.045); osc.stop(t + i * 0.045 + 0.27);
+          });
+        }
+        playBuy() {
+          if (!this.ensure()) return;
+          const t = this.ctx.currentTime;
+          [440, 554.37, 659.25].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, t + i * 0.04);
+            g.gain.setValueAtTime(0.001, t + i * 0.04);
+            g.gain.linearRampToValueAtTime(0.1, t + i * 0.04 + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.04 + 0.2);
+            osc.connect(g); g.connect(this.ctx.destination);
+            osc.start(t + i * 0.04); osc.stop(t + i * 0.04 + 0.22);
+          });
+        }
+      }
+      const sfx = new SoundFX();
+
+      // ============================================================
+      // 3. THREE.JS 3D-WELT (64x64 INSTANCEDMESH)
+      // ============================================================
+      const container = document.getElementById('sceneContainer');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x82caff);
+      scene.fog = new THREE.FogExp2(0x9fd6ff, 0.018);
+
+      const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 160);
+      camera.rotation.order = 'YXZ';
+      scene.add(camera);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.HemisphereLight(0xf0f9ff, 0x3b6e35, 0.92));
+      const sun = new THREE.DirectionalLight(0xfff5d6, 1.25);
+      sun.position.set(22, 34, 18);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      scene.add(sun);
+
+      const clouds = [];
+      const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
+      for (let i = 0; i < 12; i++) {
+        const g = new THREE.Group();
+        for (let p = 0; p < 3; p++) {
+          const m = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 + Math.random() * 0.9, 0), cloudMat);
+          m.position.set((p - 1) * 1.5, (Math.random() - 0.5) * 0.4, 0);
+          m.scale.y = 0.5;
+          g.add(m);
+        }
+        g.position.set((Math.random() - 0.5) * 80, 16 + Math.random() * 5, (Math.random() - 0.5) * 80);
+        scene.add(g);
+        clouds.push({ mesh: g, speed: 0.3 + Math.random() * 0.4 });
+      }
+
+      const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({ color: 0x488a3b, roughness: 0.95 }));
+      outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -0.18; outerGround.receiveShadow = true;
+      scene.add(outerGround);
+
+      const pitBase = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_SPAN + 0.6, WORLD_SPAN + 0.6), new THREE.MeshStandardMaterial({ color: 0x1b1210, roughness: 1 }));
+      pitBase.rotation.x = -Math.PI / 2; pitBase.position.y = -MAX_DEPTH * LAYER_STEP - 0.5;
+      scene.add(pitBase);
+
+      const tileGeo = new THREE.BoxGeometry(TILE_SIZE - 0.012, 1.0, TILE_SIZE - 0.012);
+      const instancedTiles = new THREE.InstancedMesh(tileGeo, new THREE.MeshStandardMaterial({ roughness: 0.88 }), TOTAL_TILES);
+      instancedTiles.receiveShadow = true;
+      instancedTiles.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      scene.add(instancedTiles);
+
+      const dummy = new THREE.Object3D();
+      const tmpColor = new THREE.Color();
+
+      const gridToWorld = (gx, gz) => ({ x: -HALF_SPAN + (gx + 0.5) * TILE_SIZE, z: -HALF_SPAN + (gz + 0.5) * TILE_SIZE });
+      const worldToGrid = (x, z) => ({ gx: Math.floor((x + HALF_SPAN) / TILE_SIZE), gz: Math.floor((z + HALF_SPAN) / TILE_SIZE) });
+      const getTileSurfaceY = (gx, gz) => (gx < 0 || gx >= GRID_SIZE || gz < 0 || gz >= GRID_SIZE) ? 0 : -tileDepth[gz * GRID_SIZE + gx] * LAYER_STEP;
+
+      function computeTileColor(idx) {
+        const d = tileDepth[idx];
+        const b = tileBiome[idx];
+        const jitter = ((idx * 37) % 11 - 5) * 0.008;
+        if (d === 0) {
+          if (b === 3) tmpColor.setHex(0x3b9eff).offsetHSL(0, 0, jitter);
+          else if (b === 2) tmpColor.setHex(0xc9b38c).offsetHSL(0, 0, jitter);
+          else if (b === 1) tmpColor.setHex(0x3e7d34).offsetHSL(0, 0, jitter);
+          else if (b === 4) tmpColor.setHex(0x63ba4b).offsetHSL(0.01, 0, jitter);
+          else tmpColor.setHex(0x52a841).offsetHSL(0, 0, jitter);
+        } else if (d === 1) tmpColor.setHex(0x8b5a34).offsetHSL(0, 0, jitter);
+        else if (d === 2) tmpColor.setHex(0x808a96).offsetHSL(0, 0, jitter);
+        else if (d === 3) tmpColor.setHex(0x353c45).offsetHSL(0, 0, jitter);
+        else if (d === 4) tmpColor.setHex(0xff5e00).offsetHSL(0, 0, jitter * 2);
+        else tmpColor.setHex(0x1f1410);
+        return tmpColor;
+      }
+
+      function updateInstanceTransform(idx) {
+        const gx = idx % GRID_SIZE;
+        const gz = Math.floor(idx / GRID_SIZE);
+        const { x, z } = gridToWorld(gx, gz);
+        dummy.position.set(x, -tileDepth[idx] * LAYER_STEP - 0.5 + tilePop[idx], z);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        instancedTiles.setMatrixAt(idx, dummy.matrix);
+      }
+
+      function initFineGrid() {
+        for (let gz = 0; gz < GRID_SIZE; gz++) {
+          for (let gx = 0; gx < GRID_SIZE; gx++) {
+            const idx = gz * GRID_SIZE + gx;
+            const { x, z } = gridToWorld(gx, gz);
+            tileDepth[idx] = 0;
+            tilePop[idx] = 0;
+            let b = 0;
+            if (Math.abs(x - z * 0.4) < 0.9 && z < 4 && z > -14) b = 2;
+            else if (Math.hypot(x + 7.5, z + 5.5) < 2.6 || Math.hypot(x - 8.2, z - 6.8) < 2.2) b = 3;
+            else if (Math.hypot(x + 11, z - 10) < 5.5 || Math.hypot(x - 11, z + 10) < 5.0) b = 1;
+            else if (Math.sin(x * 0.35) * Math.cos(z * 0.35) > 0.48) b = 4;
+            tileBiome[idx] = b;
+            updateInstanceTransform(idx);
+            instancedTiles.setColorAt(idx, computeTileColor(idx));
+          }
+        }
+        instancedTiles.instanceMatrix.needsUpdate = true;
+        instancedTiles.instanceColor.needsUpdate = true;
+      }
+      initFineGrid();
+
+      function syncInstancedGridFromDepths() {
+        state.peeledTotal = 0;
+        for (let i = 0; i < TOTAL_TILES; i++) {
+          state.peeledTotal += tileDepth[i];
+          updateInstanceTransform(i);
+          instancedTiles.setColorAt(i, computeTileColor(i));
+        }
+        instancedTiles.instanceMatrix.needsUpdate = true;
+        instancedTiles.instanceColor.needsUpdate = true;
+      }
+
+      // Zaun, Bäume & Verkaufsstand
+      const fenceMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.88 });
+      [-HALF_SPAN - 0.35, HALF_SPAN + 0.35].forEach(zPos => {
+        const r = new THREE.Mesh(new THREE.BoxGeometry(WORLD_SPAN + 0.8, 0.12, 0.1), fenceMat);
+        r.position.set(0, 0.65, zPos); scene.add(r);
+      });
+      [-HALF_SPAN - 0.35, HALF_SPAN + 0.35].forEach(xPos => {
+        const r = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, WORLD_SPAN + 0.8), fenceMat);
+        r.position.set(xPos, 0.65, 0); scene.add(r);
+      });
+
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x2e7d32, flatShading: true });
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        const d = HALF_SPAN + 4 + (i % 3) * 2.5;
+        const tree = new THREE.Group();
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 2.2, 7), trunkMat); tr.position.y = 1.1;
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 0), leafMat); cr.position.y = 2.7;
+        tree.add(tr, cr); tree.position.set(Math.cos(a) * d, -0.18, Math.sin(a) * d);
+        scene.add(tree);
+      }
+
+      const standPos = { x: 0, z: -17.2 };
+      const standGroup = new THREE.Group();
+      standGroup.position.set(standPos.x, 0, standPos.z);
+      scene.add(standGroup);
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.24, 2.1), new THREE.MeshStandardMaterial({ color: 0x9c6633 }));
+      desk.position.y = 1.05; desk.castShadow = true; standGroup.add(desk);
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.18, 2.9), new THREE.MeshStandardMaterial({ color: 0xd97706 }));
+      roof.position.set(0, 2.98, 0); roof.rotation.x = 0.08; roof.castShadow = true; standGroup.add(roof);
+      [[-2, -0.85], [2, -0.85], [-2, 0.85], [2, 0.85]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.9, 0.18), new THREE.MeshStandardMaterial({ color: 0x5c3a1e }));
+        leg.position.set(lx, 1.45, lz); standGroup.add(leg);
+      });
+      const soldStack = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.7, 14), new THREE.MeshStandardMaterial({ color: 0x4da843 }));
+      soldStack.rotation.z = Math.PI / 2; soldStack.position.set(-0.4, 1.38, -0.1); soldStack.visible = false;
+      standGroup.add(soldStack);
+      const dropZoneRing = new THREE.Mesh(new THREE.RingGeometry(1.6, 2.1, 36), new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.75 }));
+      dropZoneRing.rotation.x = -Math.PI / 2; dropZoneRing.position.set(0, 0.05, 2.2);
+      standGroup.add(dropZoneRing);
+
+      // Viewmodel + wachsende Rolle
+      const handGroup = new THREE.Group();
+      handGroup.position.set(0.42, -0.34, -0.62);
+      camera.add(handGroup);
+      const bladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.02, 0.55), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.75, roughness: 0.22 }));
+      bladeMesh.position.set(0, 0.02, -0.18); handGroup.add(bladeMesh);
+
+      const rollGroup = new THREE.Group();
+      rollGroup.position.set(-0.08, 0.14, -0.24);
+      const rollOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.32, 16), new THREE.MeshStandardMaterial({ color: 0x52a841 }));
+      rollOuter.rotation.z = Math.PI / 2;
+      const rollInner = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.34, 14), new THREE.MeshStandardMaterial({ color: 0x8b5a34 }));
+      rollInner.rotation.z = Math.PI / 2;
+      rollGroup.add(rollOuter, rollInner); rollGroup.visible = false; handGroup.add(rollGroup);
+
+      const cursorBox = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, 0.05, TILE_SIZE), new THREE.MeshBasicMaterial({ color: 0xfef08a, wireframe: true }));
+      cursorBox.visible = false; scene.add(cursorBox);
+
+      const particles = [];
+      const partGeo = new THREE.BoxGeometry(0.09, 0.09, 0.09);
+      function spawnParticles(x, y, z, colorHex, count = 2) {
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        for (let i = 0; i < count; i++) {
+          if (particles.length > 140) break;
+          const m = new THREE.Mesh(partGeo, mat);
+          m.position.set(x + (Math.random() - 0.5) * 0.3, y + 0.08, z + (Math.random() - 0.5) * 0.3);
+          scene.add(m);
+          particles.push({ mesh: m, vx: (Math.random() - 0.5) * 2.6, vy: 1.8 + Math.random() * 2, vz: (Math.random() - 0.5) * 2.6, life: 0.45 });
+        }
+      }
+
+      const robots = [];
+      function syncRobots() {
+        while (robots.length < state.robotCount) {
+          const g = new THREE.Group();
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.36, 0.72), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.3 }));
+          body.position.y = 0.32; g.add(body);
+          scene.add(g);
+          robots.push({ mesh: g, x: (Math.random() - 0.5) * 16, z: (Math.random() - 0.5) * 16, angle: Math.random() * Math.PI * 2, timer: 0 });
+        }
+        while (robots.length > state.robotCount) {
+          const r = robots.pop();
+          scene.remove(r.mesh);
+        }
+      }
+
+      function updateViewmodel() {
+        const t = getCurrentTool();
+        bladeMesh.scale.set(t.scale[0] / 0.10, t.scale[1] / 0.02, t.scale[2] / 0.55);
+        bladeMesh.material.color.setHex(t.color);
+        const ratio = Math.min(1, state.carryAmount / getMaxCapacity());
+        rollGroup.visible = ratio > 0.01;
+        if (rollGroup.visible) {
+          const s = 0.45 + ratio * 1.15;
+          rollGroup.scale.set(0.75 + ratio * 0.7, s, s);
+        }
+      }
+
+      let swingTimer = 0;
+      function peelAtGrid(centerGX, centerGZ, width, isRobot = false) {
+        if (!isRobot && state.carryAmount >= getMaxCapacity()) return false;
+        const half = Math.floor(width / 2);
+        let peeled = 0, maxD = 0;
+        for (let dz = -half; dz < -half + width; dz++) {
+          for (let dx = -half; dx < -half + width; dx++) {
+            const gx = centerGX + dx, gz = centerGZ + dz;
+            if (gx < 0 || gx >= GRID_SIZE || gz < 0 || gz >= GRID_SIZE) continue;
+            const idx = gz * GRID_SIZE + gx;
+            const d = tileDepth[idx];
+            if (d >= MAX_DEPTH) continue;
+            const info = LAYER_INFO[d];
+            tileDepth[idx] = d + 1;
+            tilePop[idx] = 0.08;
+            state.peeledTotal++;
+            peeled++;
+            maxD = Math.max(maxD, d);
+            updateInstanceTransform(idx);
+            instancedTiles.setColorAt(idx, computeTileColor(idx));
+            const wp = gridToWorld(gx, gz);
+            if (!isRobot || Math.random() < 0.4) spawnParticles(wp.x, -tileDepth[idx] * LAYER_STEP, wp.z, info.particle, isRobot ? 1 : 2);
+            const val = info.value * getValueMult();
+            if (isRobot) state.money += val;
+            else {
+              state.carryAmount = Math.min(getMaxCapacity(), state.carryAmount + 1);
+              state.carryValue += val;
+              if (state.carryAmount >= getMaxCapacity()) break;
+            }
+          }
+          if (!isRobot && state.carryAmount >= getMaxCapacity()) break;
+        }
+        if (peeled > 0) {
+          instancedTiles.instanceMatrix.needsUpdate = true;
+          instancedTiles.instanceColor.needsUpdate = true;
+          if (!isRobot) {
+            state.combo = Math.min(40, state.combo + 1);
+            state.comboTimer = 1.2;
+            swingTimer = 0.16;
+            sfx.playPeel(maxD, state.combo);
+            updateViewmodel();
+          }
+          updateHUD();
+          return true;
+        }
+        return false;
+      }
+
+      function deliverRolls() {
+        if (state.carryAmount <= 0) return;
+        const payout = state.carryValue;
+        state.money += payout;
+        state.soldTotal += state.carryAmount;
+        state.carryAmount = 0;
+        state.carryValue = 0;
+        soldStack.visible = true;
+        const s = Math.min(2.2, 0.7 + state.soldTotal / 1200);
+        soldStack.scale.set(s, s, s);
+        sfx.playDeliver();
+        showToast(`+${formatMoney(payout)} verkauft!`);
+        updateViewmodel();
+        saveGame(false);
+        updateHUD();
+      }
+
+      // ============================================================
+      // 4. SPEICHERN, LADEN, EXPORT & IMPORT
+      // ============================================================
+      function buildSavePayload() {
+        return {
+          version: 1,
+          savedAt: new Date().toISOString(),
+          money: state.money,
+          ownedTools: state.ownedTools,
+          selectedTool: state.selectedTool,
+          capacityLevel: state.capacityLevel,
+          speedLevel: state.speedLevel,
+          valueLevel: state.valueLevel,
+          robotCount: state.robotCount,
+          carryAmount: state.carryAmount,
+          carryValue: state.carryValue,
+          soldTotal: state.soldTotal,
+          depths: Array.from(tileDepth).join('')
+        };
+      }
+
+      function applySavePayload(data) {
+        if (!data || typeof data.money !== 'number') throw new Error('Ungültiges Format');
+        state.money = Math.max(0, data.money);
+        state.ownedTools = Array.isArray(data.ownedTools) && data.ownedTools.length ? data.ownedTools : ['butter_knife'];
+        state.selectedTool = state.ownedTools.includes(data.selectedTool) ? data.selectedTool : 'butter_knife';
+        state.capacityLevel = data.capacityLevel || 0;
+        state.speedLevel = data.speedLevel || 0;
+        state.valueLevel = data.valueLevel || 0;
+        state.robotCount = data.robotCount || 0;
+        state.carryAmount = Math.min(getMaxCapacity(), data.carryAmount || 0);
+        state.carryValue = data.carryValue || 0;
+        state.soldTotal = data.soldTotal || 0;
+        state.lastSavedAt = data.savedAt || new Date().toISOString();
+
+        if (typeof data.depths === 'string' && data.depths.length === TOTAL_TILES) {
+          for (let i = 0; i < TOTAL_TILES; i++) {
+            tileDepth[i] = Math.min(MAX_DEPTH, parseInt(data.depths[i], 10) || 0);
+          }
+        }
+        syncRobots();
+        syncInstancedGridFromDepths();
+        updateViewmodel();
+        updateHUD();
+      }
+
+      function saveGame(notify = false) {
+        try {
+          const payload = buildSavePayload();
+          state.lastSavedAt = payload.savedAt;
+          localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+          refreshSavesPage();
+          if (notify) showToast('Spielstand gespeichert.');
+        } catch (e) {
+          showToast('Speichern fehlgeschlagen.');
+        }
+      }
+
+      function loadGame() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return;
+          applySavePayload(JSON.parse(raw));
+        } catch (e) {}
+      }
+
+      function refreshSavesPage() {
+        const payload = buildSavePayload();
+        document.getElementById('exportBox').value = JSON.stringify(payload, null, 2);
+        document.getElementById('saveSummaryText').textContent =
+          `${formatMoney(state.money)} · ${state.peeledTotal.toLocaleString('de-DE')} Quadrate · ${state.robotCount} Roboter`;
+        document.getElementById('saveTimeText').textContent = state.lastSavedAt
+          ? new Date(state.lastSavedAt).toLocaleString('de-DE')
+          : 'Noch nicht gespeichert';
+      }
+
+      // ============================================================
+      // 5. NAVIGATION & UI
+      // ============================================================
+      function switchPage(pageName) {
+        if (state.page === 'play' && pageName !== 'play') {
+          state.playActive = false;
+          state.shopOpen = false;
+          document.getElementById('shopOverlay').classList.add('hidden');
+          document.getElementById('crosshair').classList.add('hidden');
+          document.getElementById('crosshairDot').classList.add('hidden');
+          if (document.pointerLockElement && document.exitPointerLock) try { document.exitPointerLock(); } catch (e) {}
+          saveGame(false);
+        }
+        state.page = pageName;
+        ['home', 'play', 'saves', 'controls'].forEach(p => {
+          document.getElementById(`page-${p}`).classList.toggle('hidden', p !== pageName);
+        });
+        document.querySelectorAll('.nav-pill').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.page === pageName);
+        });
+        if (pageName === 'play') {
+          resizeRenderer();
+          document.getElementById('playStartOverlay').classList.remove('hidden');
+        } else if (pageName === 'saves') {
+          refreshSavesPage();
+        }
+        updateHUD();
+      }
+
+      document.querySelectorAll('[data-page]').forEach(el => {
+        el.addEventListener('click', () => switchPage(el.dataset.page));
+      });
+
+      function updateHUD() {
+        const maxCap = getMaxCapacity();
+        const pct = Math.min(100, (state.peeledTotal / MAX_TOTAL_PEELS) * 100);
+        const pctStr = pct.toFixed(1).replace('.', ',') + '%';
+
+        document.getElementById('badgeMoney').textContent = formatMoney(state.money);
+        document.getElementById('badgePercent').textContent = `${pctStr} geschält`;
+        document.getElementById('homeStatCells').textContent = state.peeledTotal.toLocaleString('de-DE');
+        document.getElementById('homeStatMoney').textContent = formatMoney(state.money);
+        document.getElementById('homeStatRobots').textContent = String(state.robotCount);
+
+        document.getElementById('hudMoney').textContent = formatMoney(state.money);
+        document.getElementById('shopMoneyText').textContent = formatMoney(state.money);
+        document.getElementById('hudCells').textContent = state.peeledTotal.toLocaleString('de-DE');
+        document.getElementById('hudPercent').textContent = pctStr;
+        document.getElementById('hudPercentBar').style.width = `${pct}%`;
+        document.getElementById('rollText').textContent = `${state.carryAmount} / ${maxCap}`;
+        document.getElementById('rollBar').style.width = `${Math.min(100, (state.carryAmount / maxCap) * 100)}%`;
+        document.getElementById('fullAlert').classList.toggle('hidden', state.carryAmount < maxCap);
+        document.getElementById('shopRobotsInfo').textContent = `Roboter: ${state.robotCount}`;
+
+        const anyBuy = TOOLS.some(t => !state.ownedTools.includes(t.id) && state.money >= t.price)
+          || state.money >= getCapPrice() || state.money >= getSpeedPrice()
+          || state.money >= getValPrice() || state.money >= getRobotPrice();
+        document.getElementById('shopBadge').classList.toggle('hidden', !anyBuy);
+      }
+
+      function toggleShop(force) {
+        state.shopOpen = typeof force === 'boolean' ? force : !state.shopOpen;
+        document.getElementById('shopOverlay').classList.toggle('hidden', !state.shopOpen);
+        document.getElementById('crosshair').classList.toggle('hidden', state.shopOpen || !state.playActive);
+        document.getElementById('crosshairDot').classList.toggle('hidden', state.shopOpen || !state.playActive);
+        if (state.shopOpen) {
+          if (document.pointerLockElement && document.exitPointerLock) try { document.exitPointerLock(); } catch (e) {}
+          renderShop();
+        }
+      }
+
+      function makeCard(icon, title, desc, label, enabled, onClick) {
+        const d = document.createElement('div');
+        d.className = 'rounded-2xl p-3.5 bg-white border border-stone-200 flex flex-col justify-between gap-3';
+        d.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-xl shrink-0">${icon}</div>
+            <div><div class="text-sm font-black text-stone-900">${title}</div><div class="text-xs text-stone-500 mt-0.5">${desc}</div></div>
+          </div>
+          <button ${enabled ? '' : 'disabled'} class="w-full py-2 rounded-xl text-xs font-extrabold transition ${
+            enabled ? 'amber-btn text-slate-950' : 'bg-stone-200 text-stone-400 cursor-not-allowed'
+          }">${label}</button>`;
+        d.querySelector('button').addEventListener('click', onClick);
+        return d;
+      }
+
+      function renderShop() {
+        const list = document.getElementById('shopList');
+        list.innerHTML = '';
+        TOOLS.forEach(t => {
+          const owned = state.ownedTools.includes(t.id);
+          const active = state.selectedTool === t.id;
+          list.appendChild(makeCard(t.icon, t.name, t.desc, owned ? (active ? 'Aktiv' : 'Ausrüsten') : formatMoney(t.price), owned || state.money >= t.price, () => {
+            if (!owned) { state.money -= t.price; state.ownedTools.push(t.id); sfx.playBuy(); showToast(`${t.name} gekauft!`); }
+            state.selectedTool = t.id; updateViewmodel(); updateHUD(); renderShop(); saveGame(false);
+          }));
+        });
+        const items = [
+          ['🧻', `Kapazität (St. ${state.capacityLevel})`, '+60 Rollenplatz', getCapPrice(), () => state.capacityLevel++],
+          ['👟', `Tempo (St. ${state.speedLevel})`, 'Schnelleres Laufen', getSpeedPrice(), () => state.speedLevel++],
+          ['💰', `Multiplikator (St. ${state.valueLevel})`, '+35% Verkaufswert', getValPrice(), () => state.valueLevel++],
+          ['🤖', `Roboter (${state.robotCount})`, 'Schält automatisch', getRobotPrice(), () => { state.robotCount++; syncRobots(); }]
+        ];
+        items.forEach(([icon, title, desc, price, fn]) => {
+          list.appendChild(makeCard(icon, title, desc, formatMoney(price), state.money >= price, () => {
+            state.money -= price; fn(); sfx.playBuy(); updateViewmodel(); updateHUD(); renderShop(); saveGame(false);
+          }));
+        });
+      }
+
+      // ============================================================
+      // 6. INPUT & GAMEPLAY-SCHLEIFE
+      // ============================================================
+      const player = { x: 0, y: PLAYER_HEIGHT, z: -11.5, vy: 0, onGround: true, yaw: Math.PI, pitch: -0.35 };
+      const keys = {};
+      let isPeeling = false, peelCooldown = 0, rightDrag = false, lastMX = 0, lastMY = 0;
+      const dom = renderer.domElement;
+      dom.addEventListener('contextmenu', e => e.preventDefault());
+
+      function requestLockSafe() {
+        if (state.shopOpen || !state.playActive) return;
+        try { if (document.pointerLockElement !== dom && dom.requestPointerLock) dom.requestPointerLock(); } catch (e) {}
+      }
+
+      document.getElementById('enter3dBtn').addEventListener('click', () => {
+        state.playActive = true;
+        document.getElementById('playStartOverlay').classList.add('hidden');
+        document.getElementById('crosshair').classList.remove('hidden');
+        document.getElementById('crosshairDot').classList.remove('hidden');
+        sfx.ensure();
+        requestLockSafe();
+      });
+
+      dom.addEventListener('pointerdown', (e) => {
+        if (!state.playActive || state.shopOpen) return;
+        sfx.ensure();
+        if (e.button === 2) { rightDrag = true; lastMX = e.clientX; lastMY = e.clientY; }
+        else { requestLockSafe(); isPeeling = true; }
+      });
+      window.addEventListener('pointerup', (e) => { if (e.button === 2) rightDrag = false; isPeeling = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!state.playActive || state.shopOpen) return;
+        if (document.pointerLockElement === dom) {
+          player.yaw -= e.movementX * 0.0023;
+          player.pitch = Math.max(-1.44, Math.min(1.44, player.pitch - e.movementY * 0.0023));
+        } else if (rightDrag) {
+          player.yaw -= (e.clientX - lastMX) * 0.005;
+          player.pitch = Math.max(-1.44, Math.min(1.44, player.pitch - (e.clientY - lastMY) * 0.005));
+          lastMX = e.clientX; lastMY = e.clientY;
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (!state.playActive || state.page !== 'play') return;
+        if (e.code === 'KeyB' || e.code === 'Tab') { e.preventDefault(); toggleShop(); }
+        else if (e.code === 'KeyE') deliverRolls();
+        else if (e.code === 'Space' && player.onGround && !state.shopOpen) { player.vy = 6.0; player.onGround = false; }
+      });
+      window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+      if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+        document.getElementById('touchControls').classList.remove('hidden');
+        document.querySelectorAll('.touch-btn').forEach(btn => {
+          const k = btn.dataset.key;
+          btn.addEventListener('touchstart', e => { e.preventDefault(); keys[k] = true; });
+          btn.addEventListener('touchend', e => { e.preventDefault(); keys[k] = false; });
+        });
+        document.getElementById('touchJumpBtn').addEventListener('touchstart', e => { e.preventDefault(); if (player.onGround) { player.vy = 6.0; player.onGround = false; } });
+        document.getElementById('touchDeliverBtn').addEventListener('touchstart', e => { e.preventDefault(); deliverRolls(); });
+        document.getElementById('touchPeelBtn').addEventListener('touchstart', e => { e.preventDefault(); isPeeling = true; });
+        document.getElementById('touchPeelBtn').addEventListener('touchend', e => { e.preventDefault(); isPeeling = false; });
+      }
+
+      document.getElementById('shopToggleBtn').addEventListener('click', () => toggleShop());
+      document.getElementById('shopCloseBtn').addEventListener('click', () => toggleShop(false));
+      document.getElementById('muteBtn').addEventListener('click', () => {
+        sfx.muted = !sfx.muted;
+        document.getElementById('muteIcon').textContent = sfx.muted ? '🔇' : '🔊';
+      });
+
+      // Spielstände-Aktionen
+      document.getElementById('manualSaveBtn').addEventListener('click', () => saveGame(true));
+      document.getElementById('copyExportBtn').addEventListener('click', () => {
+        const box = document.getElementById('exportBox');
+        box.select();
+        document.execCommand('copy');
+        showToast('JSON in Zwischenablage kopiert.');
+      });
+      document.getElementById('downloadExportBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(buildSavePayload(), null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'peel-the-earth-3d-save.json'; a.click();
+        URL.revokeObjectURL(url);
+      });
+      document.getElementById('applyImportBtn').addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(document.getElementById('importBox').value);
+          applySavePayload(parsed);
+          saveGame(false);
+          showToast('Spielstand erfolgreich importiert!');
+        } catch (e) {
+          showToast('Ungültiges JSON-Format.');
+        }
+      });
+      document.getElementById('importFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById('importBox').value = String(reader.result || '');
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('openResetModalBtn').addEventListener('click', () => document.getElementById('resetModal').classList.remove('hidden'));
+      document.getElementById('cancelResetBtn').addEventListener('click', () => document.getElementById('resetModal').classList.add('hidden'));
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        localStorage.removeItem(SAVE_KEY);
+        state.money = 0; state.ownedTools = ['butter_knife']; state.selectedTool = 'butter_knife';
+        state.capacityLevel = 0; state.speedLevel = 0; state.valueLevel = 0; state.robotCount = 0;
+        state.carryAmount = 0; state.carryValue = 0; state.soldTotal = 0; state.lastSavedAt = null;
+        soldStack.visible = false;
+        syncRobots();
+        initFineGrid();
+        state.peeledTotal = 0;
+        updateViewmodel(); updateHUD(); refreshSavesPage();
+        document.getElementById('resetModal').classList.add('hidden');
+        showToast('Spielstand zurückgesetzt.');
+      });
+
+      function resizeRenderer() {
+        const w = container.clientWidth || window.innerWidth;
+        const h = container.clientHeight || (window.innerHeight - 64);
+        camera.aspect = w / Math.max(1, h);
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+      window.addEventListener('resize', resizeRenderer);
+
+      const raycaster = new THREE.Raycaster();
+      const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+      const hitPoint = new THREE.Vector3();
+      const compassArrow = document.getElementById('compassArrow');
+      const compassDist = document.getElementById('compassDist');
+      let lastTime = performance.now(), autoSaveAccum = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        autoSaveAccum += dt;
+        if (autoSaveAccum >= 20) { autoSaveAccum = 0; saveGame(false); }
+
+        clouds.forEach(c => { c.mesh.position.x += c.speed * dt; if (c.mesh.position.x > 45) c.mesh.position.x = -45; });
+        dropZoneRing.material.opacity = state.carryAmount > 0 ? 0.55 + Math.sin(now * 0.008) * 0.35 : 0.3;
+        if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+
+        let popDirty = false;
+        for (let i = 0; i < TOTAL_TILES; i++) {
+          if (tilePop[i] > 0.002) {
+            tilePop[i] *= Math.pow(0.001, dt);
+            if (tilePop[i] < 0.002) tilePop[i] = 0;
+            updateInstanceTransform(i); popDirty = true;
+          }
+        }
+        if (popDirty) instancedTiles.instanceMatrix.needsUpdate = true;
+
+        if (state.page === 'play' && state.playActive && !state.shopOpen) {
+          const speed = getWalkSpeed();
+          const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+          const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+          const move = new THREE.Vector3();
+          if (keys['KeyW'] || keys['ArrowUp']) move.add(forward);
+          if (keys['KeyS'] || keys['ArrowDown']) move.sub(forward);
+          if (keys['KeyD'] || keys['ArrowRight']) move.add(right);
+          if (keys['KeyA'] || keys['ArrowLeft']) move.sub(right);
+          if (move.lengthSq() > 0) {
+            move.normalize().multiplyScalar(speed * dt);
+            player.x = Math.max(-HALF_SPAN + 0.5, Math.min(HALF_SPAN - 0.5, player.x + move.x));
+            player.z = Math.max(-HALF_SPAN - 2.6, Math.min(HALF_SPAN - 0.5, player.z + move.z));
+          }
+          const { gx: pgx, gz: pgz } = worldToGrid(player.x, player.z);
+          const groundY = (pgx >= 0 && pgx < GRID_SIZE && pgz >= 0 && pgz < GRID_SIZE) ? getTileSurfaceY(pgx, pgz) : 0;
+          player.vy -= 16 * dt; player.y += player.vy * dt;
+          if (player.y <= groundY + PLAYER_HEIGHT) { player.y = groundY + PLAYER_HEIGHT; player.vy = 0; player.onGround = true; }
+
+          camera.position.set(player.x, player.y, player.z);
+          camera.rotation.y = player.yaw; camera.rotation.x = player.pitch;
+
+          if (swingTimer > 0) { swingTimer = Math.max(0, swingTimer - dt); handGroup.rotation.x = -Math.sin((swingTimer / 0.16) * Math.PI) * 0.45; }
+          else handGroup.rotation.x = 0;
+
+          raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+          if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
+            const { gx, gz } = worldToGrid(hitPoint.x, hitPoint.z);
+            const dist = Math.hypot(hitPoint.x - player.x, hitPoint.z - player.z);
+            if (gx >= 0 && gx < GRID_SIZE && gz >= 0 && gz < GRID_SIZE && dist < 9.5) {
+              const tool = getCurrentTool();
+              const wp = gridToWorld(gx, gz);
+              cursorBox.visible = true;
+              cursorBox.scale.set(tool.width, 1, tool.width);
+              cursorBox.position.set(wp.x, getTileSurfaceY(gx, gz) + 0.03, wp.z);
+              peelCooldown -= dt;
+              if (isPeeling && peelCooldown <= 0) { peelAtGrid(gx, gz, tool.width, false); peelCooldown = tool.rate; }
+            } else cursorBox.visible = false;
+          } else cursorBox.visible = false;
+
+          const dx = standPos.x - player.x, dz = (standPos.z + 2.2) - player.z;
+          const distStand = Math.hypot(dx, dz);
+          compassArrow.style.transform = `rotate(${-(Math.atan2(-dx, -dz) - player.yaw)}rad)`;
+          compassDist.textContent = `${Math.round(distStand)}m`;
+          document.getElementById('contextPrompt').classList.toggle('hidden', !(distStand < 5.0 && state.carryAmount > 0));
+        }
+
+        for (const bot of robots) {
+          bot.x += Math.cos(bot.angle) * 2.6 * dt;
+          bot.z += Math.sin(bot.angle) * 2.6 * dt;
+          if (Math.abs(bot.x) > HALF_SPAN - 1.5 || Math.abs(bot.z) > HALF_SPAN - 1.5) bot.angle += Math.PI * 0.7;
+          else if (Math.random() < 0.015) bot.angle += (Math.random() - 0.5) * 1.1;
+          const { gx, gz } = worldToGrid(bot.x, bot.z);
+          bot.mesh.position.set(bot.x, getTileSurfaceY(gx, gz), bot.z);
+          bot.mesh.rotation.y = -bot.angle + Math.PI / 2;
+          bot.timer += dt;
+          if (bot.timer >= 0.25) { bot.timer = 0; peelAtGrid(gx, gz, 2, true); }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i, 1); continue; }
+          p.vy -= 9.5 * dt;
+          p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+          p.mesh.scale.setScalar(Math.max(0.05, p.life * 2));
+        }
+
+        if (state.page === 'play') renderer.render(scene, camera);
+      }
+
+      loadGame();
+      updateViewmodel();
+      updateHUD();
+      refreshSavesPage();
+      animate(performance.now());
+    })();
+  </script>
+</body>
+</html>
